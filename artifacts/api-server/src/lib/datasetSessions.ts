@@ -19,6 +19,7 @@ type CleanupOptions = {
   mergeGapDays: number;
   splitByDays: boolean;
   splitGapDays: number;
+  keepTestswithMaininLIMITS: boolean;
   removeSmallAmplitude: boolean;
   removeWorseningQa: boolean;
   mergeKnownTailVariants: boolean;
@@ -1730,6 +1731,28 @@ function removeTestsWithWorseningQa(
   });
 }
 
+function keepTestswithMaininLIMITS(
+  tests: RecordValue[],
+  cfg: QaConfig,
+  tail: string,
+  log: string[],
+): RecordValue[] {
+  const main = cfg.trackPart;
+  return tests.filter((test) => {
+    const passes = 
+asItems(test.Flights).map(asRecord).some((flight) => {
+      const data = [...rotorDataForFlight(flight,cfg).entries()].find(([rotor]) => normKey(rotor) === normKey(main))?.[1];
+      if (!data) return false;
+      return rotorWithinLimits(main, data, cfg, dayNumber(flight.Started)) === true;
+    });
+    if (!passes) {
+      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (no flight with ${main || "Main"} balance and track within limits in all conditions).`);
+    }
+    return passes;
+
+  });
+}
+
 function applyIntraAircraftRules(
   aircraft: RecordValue,
   options: CleanupOptions,
@@ -1876,6 +1899,10 @@ function applyIntraAircraftRules(
   if (options.removeWorseningQa) {
     const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
     tests = removeTestsWithWorseningQa(tests, qaConfig, tail, log);
+  }
+  if (options.keepTestswithMaininLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithMaininLIMITS(tests, qaConfig, tail, log);
   }
   aircraft.Tests = tests;
   return aircraft;

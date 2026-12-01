@@ -20,6 +20,7 @@ type CleanupOptions = {
   splitByDays: boolean;
   splitGapDays: number;
   keepTestswithMaininLIMITS: boolean;
+  keepTestswithTailinLIMITS: boolean;
   removeSmallAmplitude: boolean;
   removeWorseningQa: boolean;
   mergeKnownTailVariants: boolean;
@@ -1731,25 +1732,68 @@ function removeTestsWithWorseningQa(
   });
 }
 
-function keepTestswithMaininLIMITS(
+// Keeps a test only if at least one of its flights has data for `rotor` in every
+// Qa condition, with every balance amplitude (and, for the track rotor, every
+// track split) at or under its limit. Measurements without a limit are not
+// required. Every other test is removed.
+function keepTestsWithRotorInLimits(
   tests: RecordValue[],
   cfg: QaConfig,
+  rotor: string,
+  label: string,
   tail: string,
   log: string[],
 ): RecordValue[] {
-  const main = cfg.trackPart;
   return tests.filter((test) => {
-    const passes = 
-asItems(test.Flights).map(asRecord).some((flight) => {
-      const data = [...rotorDataForFlight(flight,cfg).entries()].find(([rotor]) => normKey(rotor) === normKey(main))?.[1];
+    const passes = rotor !== "" && asItems(test.Flights).map(asRecord).some((flight) => {
+      const data = [...rotorDataForFlight(flight, cfg).entries()].find(([part]) => normKey(part) === normKey(rotor))?.[1];
       if (!data) return false;
-      return rotorWithinLimits(main, data, cfg, dayNumber(flight.Started)) === true;
+      return rotorWithinLimits(rotor, data, cfg, dayNumber(flight.Started)) === true;
     });
     if (!passes) {
-      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (no flight with ${main || "Main"} balance and track within limits in all conditions).`);
+      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (no flight with ${rotor || label} ${label === "Main" ? "balance and track" : "balance"} within limits in all conditions).`);
     }
     return passes;
+  });
+}
 
+// Main rotor: the track rotor (Main / Haupt).
+function keepTestswithMaininLIMITS(tests: RecordValue[], cfg: QaConfig, tail: string, log: string[]): RecordValue[] {
+  return keepTestsWithRotorInLimits(tests, cfg, cfg.trackPart, "Main", tail, log);
+}
+
+// True when this flight has a Tail balance reading in every Qa condition for every
+// Tail axis (H145/BK117: Radial, so 5 readings; CH-53: Radial and Axial, so 10), and
+// every reading is at or under its limit. A reading whose condition has no limit
+// (BK117 / H145-LUH Tail outside Ground) must still be there, but any value passes.
+function tailFlightWithinLimits(rotor: string, data: RotorFlightData, cfg: QaConfig, flightDay: number): boolean {
+  const axes = cfg.cols.filter(([part]) => normKey(part) === normKey(rotor)).map(([, axis]) => axis);
+  if (!cfg.conds.length || !axes.length) return false;
+  for (const cond of cfg.conds) {
+    const key = qaConditionKey(cfg, cond);
+    for (const axis of axes) {
+      const reading = data.balance.get(`${key}|${normKey(axis)}`);
+      if (!reading) return false;
+      const limit = qaBalanceLimit(cfg, rotor, axis, cond, flightDay);
+      if (limit != null && reading.value > limit) return false;
+    }
+  }
+  return true;
+}
+
+// Tail rotor (Tail / Heck): keeps a test only if at least one flight passes
+// tailFlightWithinLimits. Track is not checked (no Tail track data or limit).
+function keepTestswithTailinLIMITS(tests: RecordValue[], cfg: QaConfig, tail: string, log: string[]): RecordValue[] {
+  const tailRotor = cfg.rotors.find((rotor) => ["tail", "heck"].includes(normKey(rotor))) ?? "";
+  return tests.filter((test) => {
+    const passes = tailRotor !== "" && asItems(test.Flights).map(asRecord).some((flight) => {
+      const data = [...rotorDataForFlight(flight, cfg).entries()].find(([part]) => normKey(part) === normKey(tailRotor))?.[1];
+      return data ? tailFlightWithinLimits(tailRotor, data, cfg, dayNumber(flight.Started)) : false;
+    });
+    if (!passes) {
+      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (no flight with ${tailRotor || "Tail"} balance in all conditions within limits).`);
+    }
+    return passes;
   });
 }
 
@@ -1903,6 +1947,10 @@ function applyIntraAircraftRules(
   if (options.keepTestswithMaininLIMITS) {
     const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
     tests = keepTestswithMaininLIMITS(tests, qaConfig, tail, log);
+  }
+  if (options.keepTestswithTailinLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithTailinLIMITS(tests, qaConfig, tail, log);
   }
   aircraft.Tests = tests;
   return aircraft;

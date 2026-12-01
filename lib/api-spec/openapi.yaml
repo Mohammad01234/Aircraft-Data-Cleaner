@@ -356,7 +356,7 @@ components:
           items: { $ref: "#/components/schemas/ConditionMeasurementStats" }
     CleanupOptions:
       type: object
-      required: [removeEmptyFlights, mergeByDays, mergeGapDays, splitByDays, splitGapDays, keepTestswithMaininLIMITS, removeSmallAmplitude, removeWorseningQ, mergeKnownTailVariants, removeJunkAircraft, applyDateCorrections, removeTargetedTests, mergeEvidenceBasedChains]
+      required: [removeEmptyFlights, mergeByDays, mergeGapDays, splitByDays, splitGapDays, keepTestswithMaininLIMITS, keepTestswithTailinLIMITS, removeSmallAmplitude, removeWorseningQ, mergeKnownTailVariants, removeJunkAircraft, applyDateCorrections, removeTargetedTests, mergeEvidenceBasedChains]
       properties:
         removeEmptyFlights: { type: boolean }
         mergeByDays: { type: boolean}
@@ -364,6 +364,7 @@ components:
         splitByDays: { type: boolean}
         splitGapDays: { type: integer, minimum: 1}
         keepTestswithMaininLIMITS: { type: boolean }
+        keepTestswithTailinLIMITS: { type: boolean }
         removeSmallAmplitude: { type: boolean }
         removeWorseningQ: { type: boolean }
         mergeKnownTailVariants: { type: boolean }

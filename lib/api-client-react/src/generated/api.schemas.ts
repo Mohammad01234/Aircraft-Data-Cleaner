@@ -112,6 +112,7 @@ export interface CleanupOptions {
   /** @minimum 1 */
   splitGapDays: number;
   keepTestswithMaininLIMITS: boolean;
+  keepTestswithTailinLIMITS: boolean;
   removeSmallAmplitude: boolean;
   removeWorseningQ: boolean;
   mergeKnownTailVariants: boolean;

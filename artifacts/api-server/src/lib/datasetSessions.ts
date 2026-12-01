@@ -21,6 +21,7 @@ type CleanupOptions = {
   splitGapDays: number;
   keepTestswithMaininLIMITS: boolean;
   keepTestswithTailinLIMITS: boolean;
+  keepTestswithCabininLIMITS: boolean;
   removeSmallAmplitude: boolean;
   removeWorseningQa: boolean;
   mergeKnownTailVariants: boolean;
@@ -1797,6 +1798,21 @@ function keepTestswithTailinLIMITS(tests: RecordValue[], cfg: QaConfig, tail: st
   });
 }
 
+// Cabin (vert cabi): same rule as the TAIL. A Cabin reading is required in every condition, each at or under its limit where one is defined.
+function keepTestswithCabininLIMITS(tests: RecordValue[], cfg: QaConfig, tail: string, log: string[]): RecordValue[] {
+  const cabinRotor = cfg.rotors.find((rotor) => normKey(rotor) === "cabin") ?? "";
+  return tests.filter((test) => {
+    const passes = cabinRotor !== "" && asItems(test.Flights).map(asRecord).some((flight) => {
+      const data = [...rotorDataForFlight(flight, cfg).entries()].find(([part]) => normKey(part) === normKey(cabinRotor))?.[1];
+      return data ? tailFlightWithinLimits(cabinRotor, data, cfg, dayNumber(flight.Started)) : false;
+    });
+    if (!passes) {
+      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (no flight with Cabin balance in all conditions within limits).`);
+    }
+    return passes;
+  });
+}  
+
 function applyIntraAircraftRules(
   aircraft: RecordValue,
   options: CleanupOptions,
@@ -1951,6 +1967,10 @@ function applyIntraAircraftRules(
   if (options.keepTestswithTailinLIMITS) {
     const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
     tests = keepTestswithTailinLIMITS(tests, qaConfig, tail, log);
+  }
+  if (options.keepTestswithCabininLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithCabininLIMITS(tests, qaConfig, tail, log);
   }
   aircraft.Tests = tests;
   return aircraft;

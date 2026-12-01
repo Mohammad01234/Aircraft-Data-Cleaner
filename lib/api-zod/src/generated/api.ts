@@ -364,6 +364,7 @@ export const PreviewCleanupBody = zod.object({
   "splitGapDays": zod.number().int().min(1),
   "keepTestswithMaininLIMITS": zod.boolean(),
   "keepTestswithTailinLIMITS": zod.boolean(),
+  "keepTestswithCabininLIMITS": zod.boolean(),
   "removeSmallAmplitude": zod.boolean(),
   "removeWorseningQ": zod.boolean(),
   "mergeKnownTailVariants": zod.boolean(),

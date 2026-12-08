@@ -1,0 +1,115 @@
+# Development guide
+
+## Requirements
+
+- Windows 10/11 (the scripts are `.bat` files; the code itself runs anywhere Node runs)
+- Node.js 24
+- pnpm (`npm install -g pnpm`)
+
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner
+pnpm install
+```
+
+## Running in development
+
+Two windows:
+
+**Backend**, on port 8080. The Vite proxy expects exactly this port.
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner\artifacts\api-server
+$env:PORT = "8080"; pnpm run build; pnpm run start
+```
+
+**Frontend**, on port 5173. It reloads by itself when `App.tsx` changes.
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner\artifacts\ch53-data-cleaner
+$env:PORT = "5173"; $env:BASE_PATH = "/"; pnpm run dev
+```
+
+Open http://localhost:5173.
+
+> **Backend changes need a rebuild.** `pnpm run start` runs the last build in `dist/index.mjs`. After editing anything under `artifacts/api-server/src`, stop the server (Ctrl+C) and run `pnpm run build; pnpm run start` again, otherwise the old code keeps running.
+
+## Checks
+
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner\artifacts\api-server; pnpm run typecheck
+```
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner\artifacts\ch53-data-cleaner; pnpm run typecheck
+```
+
+The backend currently reports one known error, `data-sessions.ts(124,70)`, the `removeWorseningQ` / `removeWorseningQa` mismatch (see Known issues). Any other error is new.
+
+## Changing the API (codegen)
+
+When you change [`lib/api-spec/openapi.yaml`](../lib/api-spec/openapi.yaml), regenerate the client and the Zod schemas:
+
+```powershell
+cd C:\Dev\Aircraft-Data-Cleaner\lib\api-spec; pnpm run codegen
+```
+
+Commit the regenerated files with the spec change.
+
+## Adding a cleanup option (checklist)
+
+Use the same option name everywhere, with exactly the same spelling. A misspelled name breaks the option without an obvious error.
+
+1. **`lib/api-spec/openapi.yaml`**, schema `CleanupOptions`: add the name to `required` and under `properties` as `{ type: boolean }`.
+2. **Run codegen** (see above).
+3. **`artifacts/api-server/src/lib/datasetSessions.ts`**:
+   - add the field to `type CleanupOptions`
+   - write the rule as a function
+   - call it in `applyIntraAircraftRules` inside `if (options.yourOption) { ... }`, at the right place in the order
+   - push a line to `log` for each change, so it shows under Proposed operations
+4. **`artifacts/ch53-data-cleaner/src/App.tsx`**: add `{ key, title, detail }` to `cleanupChoices`, and the default value to `initialOptions`.
+5. **Typecheck both projects**, then rebuild and restart the backend.
+6. **Check it in the app:** generate a preview with only the new option ticked, and check the Before → After numbers on a file you know.
+
+If you change a **statistics** rule rather than a cleanup rule, increase `STATS_VERSION` in `datasetSessions.ts` so saved sessions are recounted.
+
+## Testing against real files
+
+There is no automated test suite yet. The backend functions can be run on a real file without the server, using `tsx`:
+
+```powershell
+$env:DATA_SESSIONS_DIR = "$env:TEMP\adc-test"
+node --import file:///C:/Dev/Aircraft-Data-Cleaner/node_modules/.pnpm/tsx@4.23.13/node_modules/tsx/dist/esm/index.mjs my-check.mts
+```
+
+where `my-check.mts` imports `artifacts/api-server/src/lib/datasetSessions.ts`, calls `createDataSession(stream, name)` and `previewCleanup(id, options)`, and inspects `<DATA_SESSIONS_DIR>/<id>/preview.json`.
+
+A useful check is that, **with every option off**, `preview.json` is byte-identical to the source; compare the two files' SHA-256 hashes.
+
+## Building the desktop and portable apps
+
+Both scripts are in the repository root folder on the development PC (not yet committed to git). They install dependencies if needed and build the page and server in production mode.
+
+**`build-exe-update.bat`** updates the installed desktop app **safely**:
+- Copies `C:\Program Files\Aircraft Data Cleaner` to `%LOCALAPPDATA%\Programs\Aircraft Data Cleaner (Updated)`, and replaces `resources\server` and `resources\web` with the fresh builds.
+- Creates a Desktop shortcut **"Aircraft Data Cleaner (Updated)"**.
+- Creates `portable\Aircraft-Data-Cleaner-Updated.zip` for other PCs.
+- **The installed version is not changed**, so you can always go back to it. Close the app before running the script.
+
+**`build-portable.bat`** builds a browser-based version:
+- Writes `portable\Aircraft-Data-Cleaner\` with the server, the page, a copy of `node.exe` and `Start Aircraft Data Cleaner.bat`, and zips it as `portable\Aircraft-Data-Cleaner.zip`.
+- On another PC: unzip it and double-click the start file. It opens http://localhost:5000; keep the window open while you use the app.
+
+**`start-aircraft-data-cleaner.bat`** is the start file copied into the portable folder. It sets `PORT=5000`, `NODE_ENV=production` and `STATIC_DIR`, and starts the server.
+
+Neither build script runs codegen or the typechecks, so run those first.
+
+## Safe update routine
+
+1. Make the change, run codegen if the spec changed, and typecheck both projects.
+2. Rebuild and restart the backend, then check the change with a preview on a known file.
+3. Commit and push.
+4. Run `build-exe-update.bat` and check the "(Updated)" app before relying on it.
+
+## Known issues
+
+- **"Remove tests with worsening quality (Qa)" never runs.** The page and API send `removeWorseningQ`, but the backend reads `removeWorseningQa`. To fix it, rename the field in `type CleanupOptions` and its `if` in `datasetSessions.ts` to `removeWorseningQ`.
+- **No automated tests or CI.** Checks are done by hand.
+- **Unused template code.** `lib/db`, `artifacts/mockup-sandbox` and `scripts` come from the project template and are unused. `replit.md` is a template file.
+- **Old desktop build.** `desktop-build/` is an older build, not updated by the scripts.

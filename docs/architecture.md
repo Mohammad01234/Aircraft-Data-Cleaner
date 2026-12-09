@@ -95,13 +95,15 @@ All routes are under `/api`. Errors are returned as `{ "error": "message" }`.
   "keepTestswithCabininLIMITS": false,
   "removeSmallAmplitude": false,
   "removeWorseningQ": false,
-  "mergeKnownTailVariants": true,
-  "removeJunkAircraft": true,
-  "applyDateCorrections": true,
-  "removeTargetedTests": true,
-  "mergeEvidenceBasedChains": true
+  "mergeKnownTailVariants": false,
+  "removeJunkAircraft": false,
+  "applyDateCorrections": false,
+  "removeTargetedTests": false,
+  "mergeEvidenceBasedChains": false
 }
 ```
+
+The values above are the page's defaults: only `removeEmptyFlights` is on.
 
 The request is checked against the generated Zod schema, which **drops any field it doesn't know**. A new option therefore does nothing until it has been added to `openapi.yaml` and codegen has been run.
 

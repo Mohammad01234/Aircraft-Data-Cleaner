@@ -51,11 +51,11 @@ const initialOptions: CleanupOptions = {
   keepTestswithCabininLIMITS: false,
   removeSmallAmplitude: false,
   removeWorseningQ: false,
-  mergeKnownTailVariants: true,
-  removeJunkAircraft: true,
-  applyDateCorrections: true,
-  removeTargetedTests: true,
-  mergeEvidenceBasedChains: true,
+  mergeKnownTailVariants: false,
+  removeJunkAircraft: false,
+  applyDateCorrections: false,
+  removeTargetedTests: false,
+  mergeEvidenceBasedChains: false,
 };
 
 type LocalEvent = { label: string; time: string; tone?: 'success' | 'warning' };

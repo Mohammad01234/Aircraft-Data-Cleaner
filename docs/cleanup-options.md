@@ -25,7 +25,7 @@ Because the steps run in order, results depend on each other. For example, mergi
 
 ## Defaults
 
-On by default: Remove empty flights, Merge known tail variants, Remove junk aircraft, Apply date corrections, Remove targeted tests, Merge evidence-based chains. Everything else is off. Both day gaps default to 6.
+Only **Remove empty flights** is on by default; every other option starts off and must be ticked on purpose. Both day gaps default to 6. The defaults are set in `initialOptions` in `artifacts/ch53-data-cleaner/src/App.tsx`.
 
 ---
 

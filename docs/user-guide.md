@@ -44,7 +44,7 @@ A log of what happened in this session: import, scan results, previews, apply.
 
 ## 3. Clean (Section 02 · Cleanup proposal)
 
-1. Tick the cleanup options you want. Each one is explained in [Cleanup options](cleanup-options.md). For the two day-gap options, set the number of days.
+1. Tick the cleanup options you want. Only **Remove empty flights** is ticked when the page opens. Each one is explained in [Cleanup options](cleanup-options.md). For the two day-gap options, set the number of days.
 2. Click **Generate preview**. Nothing is changed yet: the app writes a preview file and recounts everything.
 3. Review the **Proposal review**:
    - **Before → After table:** aircraft, tests, flights, balance and track readings, FFT captures and samples, with the difference.

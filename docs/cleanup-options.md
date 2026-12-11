@@ -1,3 +1,5 @@
+<img src="images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # Cleanup options
 
 Cleanup never edits a measured value. Every option either **removes** data (aircraft, tests, flights, readings) or **regroups** it (merges or splits tests, merges tail-number variants). The source file is never changed: cleanup writes a new preview file, which becomes the cleaned file when you apply it.

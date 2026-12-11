@@ -1,3 +1,5 @@
+<img src="images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # Statistics, limits and Qa
 
 All statistics are computed in the backend (`scanDataset` and the Qa/rotor helpers in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts)). They are recomputed for the source file at import, for the preview file, and for the cleaned file after apply. Amplitudes and track splits are always compared as **absolute values**.

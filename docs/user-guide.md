@@ -1,3 +1,5 @@
+<img src="images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # User guide
 
 The app is one page. You work through it top to bottom: **import → review → clean → export**.

@@ -1,3 +1,5 @@
+<img src="images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # Data format
 
 The app reads the JSON export of a track & balance system: one file per aircraft type, which can be well over 1 GB. The file is read as a stream, so it is never loaded into memory in one piece.

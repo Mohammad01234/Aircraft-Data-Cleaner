@@ -1,3 +1,5 @@
+<img src="images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # Architecture and API
 
 ## Overview

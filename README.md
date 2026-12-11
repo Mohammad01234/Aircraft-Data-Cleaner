@@ -1,3 +1,5 @@
+<img src="docs/images/helitune-logo.svg" alt="Helitune logo" width="300">
+
 # Aircraft Data Cleaner
 
 A local web and desktop app for reviewing, analysing and cleaning helicopter **track & balance** datasets (JSON exports with balance, track and FFT measurements), for the **CH-53G**, **H145 / H145-LUH** and **BK117 D2/D3** fleets. Other aircraft types get approximate generic limits.

@@ -63,6 +63,6 @@ After applying, **Export cleaned dataset** downloads `<original name>_CLEANED.js
 
 ## Tips
 
-- **Combining options:** the effects add up in a fixed order (see [Cleanup options](cleanup-options.md#order-of-operations)). Merging or splitting tests changes which flights the within-limits filters see.
+- **Combining options:** the effects add up in a fixed order (see [Cleanup options](cleanup-options.md#order-of-operations)). The within-limits filters run first, on the original tests, before any merging or splitting by days.
 - **Cabin option:** don't use "Keep tests with a Cabin flight within limits" on CH-53 files. They have no Cabin, so every test would be removed.
 - **Worsening Qa option:** "Remove tests with worsening quality (Qa)" currently has no effect (known issue).

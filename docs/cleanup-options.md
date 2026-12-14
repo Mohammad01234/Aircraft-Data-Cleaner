@@ -4,26 +4,31 @@
 
 Cleanup never edits a measured value. Every option either **removes** data (aircraft, tests, flights, readings) or **regroups** it (merges or splits tests, merges tail-number variants). The source file is never changed: cleanup writes a new preview file, which becomes the cleaned file when you apply it.
 
-The code is in `applyIntraAircraftRules` and `previewCleanup` in [`artifacts/api-server/src/lib/datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts).
+The code is in `applyEarlyAircraftRules`, `applyLateAircraftRules` and `previewCleanup` in [`artifacts/api-server/src/lib/datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts).
 
 ## Order of operations
 
-For each aircraft record, the options run in this order:
+The options always run in this fixed order, whatever order you tick them in. Each step works on the result of the one before.
 
-1. Remove junk aircraft (the whole record is skipped)
-2. Remove empty flights
-3. Apply date corrections (84+24, 84+34, 85+07)
-4. Remove targeted tests, including moving the 85+01 tests to `AndreasSeparatedTests`
-5. Merge tests by day gap
-6. Split tests by day gap
-7. Remove near-zero balance measurements
+1. Remove empty flights
+2. Keep tests with a Main flight within limits
+3. Keep tests with a Tail flight within limits
+4. Keep tests with a Cabin flight within limits
+5. Remove near-zero balance measurements
+6. Merge tests by day gap
+7. Split tests by day gap
 8. Remove tests with worsening Qa
-9. Keep tests with a Main flight within limits
-10. Keep tests with a Tail flight within limits
-11. Keep tests with a Cabin flight within limits
-12. Merge known tail variants (when the output file is written)
+9. Remove junk aircraft (the whole record is dropped)
+10. Merge known tail variants (the records of one aircraft are combined into one)
+11. Apply date corrections (84+24, 84+34, 85+07)
+12. Remove targeted tests, including moving the 85+01 tests to `AndreasSeparatedTests`
+13. Merge evidence-based chains (only writes a log line)
 
-Because the steps run in order, results depend on each other. For example, merging or splitting tests changes which flights belong to which test before the within-limits filters run. Ticking all three within-limits filters keeps only tests that pass all three.
+Steps 1–8 run on each aircraft record as it is read. Steps 11–13 run after the tail variants are merged, so for a merged aircraft they see the combined record under its main tail number (for example `85+03`, including the tests that were stored under `8503`).
+
+Results depend on the order. For example:
+- The within-limits filters (2–4) check the original tests, before merging or splitting by day gap. Ticking all three keeps only tests that pass all three.
+- The date corrections and targeted removals (11–12) find their tests by start date. When merge or split by days (6–7) is also ticked, those dates can change, and a correction that no longer finds its test writes a "needs manual review" line instead of changing anything.
 
 ## Defaults
 

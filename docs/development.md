@@ -63,7 +63,7 @@ Use the same option name everywhere, with exactly the same spelling. A misspelle
 3. **`artifacts/api-server/src/lib/datasetSessions.ts`**:
    - add the field to `type CleanupOptions`
    - write the rule as a function
-   - call it in `applyIntraAircraftRules` inside `if (options.yourOption) { ... }`, at the right place in the order
+   - call it inside `if (options.yourOption) { ... }`, at the right place in the order: in `applyEarlyAircraftRules` (runs per record, before junk removal and tail-variant merging) or in `applyLateAircraftRules` (runs after them, on the merged record)
    - push a line to `log` for each change, so it shows under Proposed operations
 4. **`artifacts/ch53-data-cleaner/src/App.tsx`**: add `{ key, title, detail }` to `cleanupChoices`, and the default value to `initialOptions`.
 5. **Typecheck both projects**, then rebuild and restart the backend.

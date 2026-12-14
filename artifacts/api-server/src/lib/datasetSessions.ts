@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { once } from "node:events";
@@ -1813,11 +1813,21 @@ function keepTestswithCabininLIMITS(tests: RecordValue[], cfg: QaConfig, tail: s
   });
 }  
 
-function applyIntraAircraftRules(
+// Cleanup order (fixed, whatever order the boxes are ticked in):
+//   1. Remove empty flights
+//   2. Keep tests with Main / Tail / Cabin within limits (in that order)
+//   3. Remove small amplitude
+//   4. Merge by days, then split by days
+//   5. Remove worsening Qa
+//   -- the steps above run in applyEarlyAircraftRules --
+//   6. Remove junk aircraft
+//   7. Merge known tail variants
+//   8. Apply date corrections, remove targeted tests, merge evidence-based chains
+//   -- these last three run in applyLateAircraftRules, on the merged record --
+function applyEarlyAircraftRules(
   aircraft: RecordValue,
   options: CleanupOptions,
   log: string[],
-  separatedTests: unknown[],
   aircraftType: unknown,
   trackUnits: unknown,
 ): RecordValue {
@@ -1856,6 +1866,48 @@ function applyIntraAircraftRules(
     }
   }
 
+  let tests = asItems(aircraft.Tests).map(asRecord);
+  if (options.keepTestswithMaininLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithMaininLIMITS(tests, qaConfig, tail, log);
+  }
+  if (options.keepTestswithTailinLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithTailinLIMITS(tests, qaConfig, tail, log);
+  }
+  if (options.keepTestswithCabininLIMITS) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = keepTestswithCabininLIMITS(tests, qaConfig, tail, log);
+  }
+  if (options.removeSmallAmplitude) {
+    const smallAmpParts = new Set<string>();
+    for (const test of tests) {
+      for (const flight of asItems(test.Flights).map(asRecord)) {
+        for (const part of removeSmallAmplitudeFromFlight(flight, SMALL_AMP_THRESHOLD)) smallAmpParts.add(part);
+      }
+    }
+    if (smallAmpParts.size)
+      log.push(`${tail}: removed near-zero balance measurements (<= ${SMALL_AMP_THRESHOLD} ips) and linked readings for ${[...smallAmpParts].join(", ")}.`);
+  }
+  if (options.mergeByDays) tests = mergeTestsByGap(tests, options.mergeGapDays, tail, log);
+  if (options.splitByDays) tests = splitTestsByGap(tests, options.splitGapDays, tail, log);
+  if (options.removeWorseningQa) {
+    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
+    tests = removeTestsWithWorseningQa(tests, qaConfig, tail, log);
+  }
+  aircraft.Tests = tests;
+  return aircraft;
+}
+
+// Runs after junk removal and tail-variant merging, so for a merged aircraft it
+// sees the combined record (under the keeper's tail number, e.g. "85+03").
+function applyLateAircraftRules(
+  aircraft: RecordValue,
+  options: CleanupOptions,
+  log: string[],
+  separatedTests: unknown[],
+): RecordValue {
+  const tail = text(aircraft.TailNumber);
   let tests = asItems(aircraft.Tests).map(asRecord);
   if (options.applyDateCorrections && tail === "84+24") {
     const donorIndex = tests.findIndex((test) => dateKey(test.Started) === "2021-04-20");
@@ -1944,34 +1996,6 @@ function applyIntraAircraftRules(
   }
   if (options.mergeEvidenceBasedChains)
     log.push(`${tail}: evidence-based test-chain merging was not run; review the README's unresolved chains before treating merged history as final.`);
-  if (options.mergeByDays) tests = mergeTestsByGap(tests, options.mergeGapDays, tail, log);
-  if (options.splitByDays) tests = splitTestsByGap(tests, options.splitGapDays, tail, log);
-  if (options.removeSmallAmplitude) {
-    const smallAmpParts = new Set<string>();
-    for (const test of tests) {
-      for (const flight of asItems(test.Flights).map(asRecord)) {
-        for (const part of removeSmallAmplitudeFromFlight(flight, SMALL_AMP_THRESHOLD)) smallAmpParts.add(part);
-      }
-    }
-    if (smallAmpParts.size)
-      log.push(`${tail}: removed near-zero balance measurements (<= ${SMALL_AMP_THRESHOLD} ips) and linked readings for ${[...smallAmpParts].join(", ")}.`);
-  }
-  if (options.removeWorseningQa) {
-    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
-    tests = removeTestsWithWorseningQa(tests, qaConfig, tail, log);
-  }
-  if (options.keepTestswithMaininLIMITS) {
-    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
-    tests = keepTestswithMaininLIMITS(tests, qaConfig, tail, log);
-  }
-  if (options.keepTestswithTailinLIMITS) {
-    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
-    tests = keepTestswithTailinLIMITS(tests, qaConfig, tail, log);
-  }
-  if (options.keepTestswithCabininLIMITS) {
-    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
-    tests = keepTestswithCabininLIMITS(tests, qaConfig, tail, log);
-  }
   aircraft.Tests = tests;
   return aircraft;
 }
@@ -2153,20 +2177,19 @@ export async function previewCleanup(
 
   for await (const source of aircraftItems(session.rawPath)) {
     const tail = text(source.TailNumber);
+    // `source` is freshly parsed for this pass, so it is edited directly
+    // (structuredClone would turn RawNumber values into plain objects).
+    const aircraft = applyEarlyAircraftRules(
+      source,
+      options,
+      operations,
+      metadata.AircraftType,
+      metadata.TrackUnits,
+    );
     if (options.removeJunkAircraft && (tail === "J" || tail === "V85+00")) {
       operations.push(`Removed non-aircraft entry ${tail}.`);
       continue;
     }
-    // `source` is freshly parsed for this pass, so it is edited directly
-    // (structuredClone would turn RawNumber values into plain objects).
-    const aircraft = applyIntraAircraftRules(
-      source,
-      options,
-      operations,
-      separatedTests,
-      metadata.AircraftType,
-      metadata.TrackUnits,
-    );
     const canonical = digits(tail);
     const knownPair = pairByDigits.get(canonical);
     const groupKey =
@@ -2189,9 +2212,30 @@ export async function previewCleanup(
         operations.push(`Combined duplicate tail-number record(s) for ${knownPair?.[0] ?? tail}.`);
     } else {
       const itemPath = join(session.directory, `aircraft-${serial++}.json`);
-      await writeObjectFile(itemPath, aircraft, style);
+      await writeObjectFile(itemPath, applyLateAircraftRules(aircraft, options, operations, separatedTests), style);
       records.push({ path: itemPath });
     }
+  }
+  // Merge each tail-variant group into one record, then run the late rules on it.
+  for (let index = 0; index < records.length; index += 1) {
+    const record = records[index];
+    if (!("group" in record)) continue;
+    const paths = groups.get(record.group) ?? [];
+    const aircraftGroup = (await Promise.all(paths.map((path) => readFile(path, "utf8")))).map(
+      (source) => parsePreservingNumbers(source) as RecordValue,
+    );
+    if (!aircraftGroup.length) continue;
+    const keeper =
+      aircraftGroup.find((item) => {
+        const itemTail = text(item.TailNumber);
+        return pairByDigits.get(digits(itemTail))?.[0] === itemTail;
+      }) ?? aircraftGroup[0];
+    const combinedTests = aircraftGroup.flatMap((item) => asItems(item.Tests).map(asRecord));
+    combinedTests.sort((a, b) => testFirstDate(a) - testFirstDate(b));
+    keeper.Tests = combinedTests;
+    const itemPath = join(session.directory, `aircraft-${serial++}.json`);
+    await writeObjectFile(itemPath, applyLateAircraftRules(keeper, options, operations, separatedTests), style);
+    records[index] = { path: itemPath };
   }
   if (options.mergeEvidenceBasedChains)
     warnings.push("The README describes evidence-based repair-chain merging, but its settings-direction helper has not been validated; chain merges are not performed automatically.");

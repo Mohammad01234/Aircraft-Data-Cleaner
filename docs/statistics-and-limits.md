@@ -88,7 +88,7 @@ Computed per rotor (every Part found, Cabin included), per test:
 
 | Statistic | Rule |
 |---|---|
-| Tests / flights | Tests and flights with balance or track data for the rotor |
+| Overview | Flights with balance or track data for the rotor divided by tests with balance or track data for the rotor  
 | Bodenlauf/Ground-only flights | Flights where the rotor's data is only in ground conditions |
 | Other-condition flights | Flights where the rotor has at least one non-ground condition |
 | Tests: last flight within limits | The last flight with data for the rotor is within limits |

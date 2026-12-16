@@ -76,7 +76,7 @@ The aircraft now has five tests. In the file they appear in the order 1, 2, 4, 5
 
 Keeps a test only if **at least one flight** passes this check for the **main rotor** (Haupt on the CH-53, Main on H145/BK117). Every other test is removed.
 
-A flight passes when, **in every Qa condition**:
+A flight passes when:
 - it has a balance reading for every Main axis (Lateral and Vertical/Vertikal), each at or under its limit
 - it has a track split reading at or under the track limit
 
@@ -86,7 +86,7 @@ That is 10 balance readings and 5 track readings per flight. The limits are in [
 
 Same idea for the **tail rotor** (Heck on the CH-53, Tail on H145/BK117), with one difference: a reading is **required in every condition even where no limit exists**.
 
-- A flight needs a Tail balance reading in every Qa condition for every Tail axis: Radial on H145/BK117 (5 readings), Radial and Axial on the CH-53 (10 readings).
+- A flight needs a Tail balance reading in every condition for every Tail axis: Radial on H145/BK117 (5 readings), Radial and Axial on the CH-53 (10 readings). 
 - Each reading must be at or under its limit **where a limit is defined**. On BK117 and H145-LUH, the Tail has a limit (0.2) only on Ground, so the other four readings must be present but any value passes.
 - Track is not checked: no dataset has Tail track data, and no Tail track limit exists.
 

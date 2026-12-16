@@ -86,7 +86,7 @@ With every cleanup option off, the output is **byte-for-byte identical** to the 
 
 Limits of this preservation:
 - If the same text is spelled two different ways in one file, every copy is written with the first spelling found.
-- A file with irregular formatting gets the first style it uses, everywhere (so if there is more than one style in the same file, the app uses the first style 
+- A file with irregular formatting gets the first style it uses, everywhere (so if there is more than one style in the same file, the app uses the first style) 
 - Values the app creates itself, such as new TestNumbers from splitting tests, use standard JSON spelling.
 
 ## Output file

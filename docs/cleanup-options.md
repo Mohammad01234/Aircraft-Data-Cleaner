@@ -60,6 +60,18 @@ Splits a test wherever the gap between one flight's end day (its start day if th
 - Each part's `Started`/`Ended` is recomputed from its flights. Flights are kept whole, with all nested data.
 - Tests with fewer than two flights are never split.
 
+**Example.** An aircraft has tests 1, 2 and 3, and test 2 is split into three parts. Existing tests are never renumbered: test 3 keeps its number, and the new parts get the next free numbers, 4 and 5.
+
+| Before | After |
+|---|---|
+| Test 1 | Test 1 (unchanged) |
+| Test 2 | Test 2: first part of the old test 2 |
+| | Test 4: second part of the old test 2 |
+| | Test 5: third part of the old test 2 |
+| Test 3 | Test 3 (unchanged) |
+
+The aircraft now has five tests. In the file they appear in the order 1, 2, 4, 5, 3, because the new parts are placed directly after the first part. That order still follows the dates; only the numbers are out of sequence. A test number is an ID, not a position, so keeping the old numbers means every existing test can still be found under its original number.
+
 ## Keep tests with a Main flight within limits (`keepTestswithMaininLIMITS`)
 
 Keeps a test only if **at least one flight** passes this check for the **main rotor** (Haupt on the CH-53, Main on H145/BK117). Every other test is removed.

@@ -38,7 +38,6 @@ const cleanupChoices: { key: BooleanOptionKey; title: string; detail: string }[]
   { key: 'removeJunkAircraft', title: 'Remove junk aircraft records', detail: 'Known non-aircraft entries' },
   { key: 'applyDateCorrections', title: 'Apply date corrections', detail: 'Documented date corrections' },
   { key: 'removeTargetedTests', title: 'Remove targeted tests', detail: 'Tests explicitly covered by cleanup rules' },
-  { key: 'mergeEvidenceBasedChains', title: 'Merge evidence-based chains', detail: 'Chains supported by matching evidence' },
 ];
 const initialOptions: CleanupOptions = {
   removeEmptyFlights: true,
@@ -55,7 +54,6 @@ const initialOptions: CleanupOptions = {
   removeJunkAircraft: false,
   applyDateCorrections: false,
   removeTargetedTests: false,
-  mergeEvidenceBasedChains: false,
 };
 
 type LocalEvent = { label: string; time: string; tone?: 'success' | 'warning' };

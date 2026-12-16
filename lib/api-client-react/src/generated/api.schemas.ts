@@ -120,7 +120,6 @@ export interface CleanupOptions {
   removeJunkAircraft: boolean;
   applyDateCorrections: boolean;
   removeTargetedTests: boolean;
-  mergeEvidenceBasedChains: boolean;
 }
 
 export interface CleanupPreview {

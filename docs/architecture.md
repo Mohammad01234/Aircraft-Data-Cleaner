@@ -100,8 +100,7 @@ All routes are under `/api`. Errors are returned as `{ "error": "message" }`.
   "mergeKnownTailVariants": false,
   "removeJunkAircraft": false,
   "applyDateCorrections": false,
-  "removeTargetedTests": false,
-  "mergeEvidenceBasedChains": false
+  "removeTargetedTests": false
 }
 ```
 

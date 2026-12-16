@@ -370,8 +370,7 @@ export const PreviewCleanupBody = zod.object({
   "mergeKnownTailVariants": zod.boolean(),
   "removeJunkAircraft": zod.boolean(),
   "applyDateCorrections": zod.boolean(),
-  "removeTargetedTests": zod.boolean(),
-  "mergeEvidenceBasedChains": zod.boolean()
+  "removeTargetedTests": zod.boolean()
 })
 
 export const PreviewCleanupResponse = zod.object({

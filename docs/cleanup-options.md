@@ -22,9 +22,8 @@ The options always run in this fixed order, whatever order you tick them in. Eac
 10. Merge known tail variants (the records of one aircraft are combined into one)
 11. Apply date corrections (84+24, 84+34, 85+07)
 12. Remove targeted tests, including moving the 85+01 tests to `AndreasSeparatedTests`
-13. Merge evidence-based chains (only writes a log line)
 
-Steps 1–8 run on each aircraft record as it is read. Steps 11–13 run after the tail variants are merged, so for a merged aircraft they see the combined record under its main tail number (for example `85+03`, including the tests that were stored under `8503`).
+Steps 1–8 run on each aircraft record as it is read. Steps 11–12 run after the tail variants are merged, so for a merged aircraft they see the combined record under its main tail number (for example `85+03`, including the tests that were stored under `8503`).
 
 Results depend on the order. For example:
 - The within-limits filters (2–4) check the original tests, before merging or splitting by day gap. Ticking all three keeps only tests that pass all three.
@@ -156,10 +155,6 @@ Removes specific documented tests by start date:
 | 85+03 | 2018-01-25 |
 
 It also **moves** the 85+01 test(s) starting 2023-09-07 out of the aircraft into the top-level `AndreasSeparatedTests` array. The two 84+51 deletions from the original notes have no dates, so nothing is removed for 84+51 and a warning is shown.
-
-## Merge evidence-based chains (`mergeEvidenceBasedChains`)
-
-**Does not change data.** The repair-chain merge was never validated, so this option only adds a log line per aircraft and a warning in the preview.
 
 ---
 

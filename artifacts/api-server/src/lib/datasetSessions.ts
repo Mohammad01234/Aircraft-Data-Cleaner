@@ -28,7 +28,6 @@ type CleanupOptions = {
   removeJunkAircraft: boolean;
   applyDateCorrections: boolean;
   removeTargetedTests: boolean;
-  mergeEvidenceBasedChains: boolean;
 };
 type Counts = {
   aircraft: number;
@@ -1822,8 +1821,8 @@ function keepTestswithCabininLIMITS(tests: RecordValue[], cfg: QaConfig, tail: s
 //   -- the steps above run in applyEarlyAircraftRules --
 //   6. Remove junk aircraft
 //   7. Merge known tail variants
-//   8. Apply date corrections, remove targeted tests, merge evidence-based chains
-//   -- these last three run in applyLateAircraftRules, on the merged record --
+//   8. Apply date corrections, then remove targeted tests
+//   -- these last two run in applyLateAircraftRules, on the merged record --
 function applyEarlyAircraftRules(
   aircraft: RecordValue,
   options: CleanupOptions,
@@ -1994,8 +1993,6 @@ function applyLateAircraftRules(
   if (options.applyDateCorrections && tail === "84+64") {
     log.push("84+64: split-last-two-flights correction requires a unique new TestNumber; left it for manual review.");
   }
-  if (options.mergeEvidenceBasedChains)
-    log.push(`${tail}: evidence-based test-chain merging was not run; review the README's unresolved chains before treating merged history as final.`);
   aircraft.Tests = tests;
   return aircraft;
 }
@@ -2237,8 +2234,6 @@ export async function previewCleanup(
     await writeObjectFile(itemPath, applyLateAircraftRules(keeper, options, operations, separatedTests), style);
     records[index] = { path: itemPath };
   }
-  if (options.mergeEvidenceBasedChains)
-    warnings.push("The README describes evidence-based repair-chain merging, but its settings-direction helper has not been validated; chain merges are not performed automatically.");
   if (options.applyDateCorrections)
     warnings.push("The 84+64 split correction was not applied because the README does not define a safe new TestNumber.");
   if (options.removeTargetedTests)

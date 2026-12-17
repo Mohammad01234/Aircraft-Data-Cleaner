@@ -4,6 +4,64 @@
 
 All statistics are computed in the backend (`scanDataset` and the Qa/rotor helpers in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts)). They are recomputed for the source file at import, for the preview file, and for the cleaned file after apply. Amplitudes and track splits are always compared as **absolute values**.
 
+## When statistics are computed
+
+Statistics are never stored in the data file. The server counts them fresh by reading a whole file from start to end with `scanDataset`, aircraft by aircraft. One scan produces four results:
+
+| Result | Used for |
+|---|---|
+| **counts** | Aircraft, tests, flights, readings, FFT totals, tests/flights per rotor, **rotor statistics** (first-vs-last tables, within-limits numbers) |
+| **analytics** | Conditions, parts, compliance, histograms 1–7, plot 8 |
+| **fftAudit** | FFT captures, samples and data-quality findings |
+| **flights** | The flight table (at most 100,000 rows) |
+
+The scan runs at three moments, each on a different file:
+
+```
+Import    source.json ──scan──► statistics shown (original data)
+Preview   source.json ─cleanup─► preview.json ──scan──► "After" numbers only
+Apply     preview.json = cleaned file ──scan──► statistics shown (cleaned data)
+```
+
+1. **At import, on the source file.** The upload is saved as `source.json` and scanned once (`createDataSession`). Everything shown after importing comes from this scan: summary, rotor statistics, histograms, FFT audit and flight table. The results are saved in `session.json`, so reopening a session needs no new scan. This is also why an import takes a while: the file is read twice, once to save it and once to count it.
+2. **At preview, on `preview.json`.** The cleanup options are applied and the result is written to `preview.json`, which is then scanned (`previewCleanup`). The preview uses only the **counts** from this scan:
+   - **Before** = the counts saved at import (from the source)
+   - **After** = the counts from the scan of `preview.json`
+
+   The "After" numbers are therefore **measured on the real output file**, not estimated: if the preview says 1037 → 1025 tests, the file really contains 1025 tests. The FFT change (`fftSamplesChanged`) is measured the same way: FFT samples before minus FFT samples after. The page still shows the **old** statistics, histograms and flight table, because a preview is only a proposal.
+3. **At apply, on the cleaned file.** `preview.json` becomes the cleaned file and is scanned again (`applyCleanup`). The counts are taken from the preview's "After" numbers; the analytics, FFT audit and flight table are replaced with the new scan. From then on the whole page shows the **cleaned data**. `source.json` stays unchanged.
+
+A fourth scan happens when the server starts and a saved session was counted with older statistics rules (its `statsVersion` is older than `STATS_VERSION`): it is scanned once more in the background and updated (see [When statistics rules change](#when-statistics-rules-change)).
+
+### What the page shows after Apply
+
+Apply updates the same session; no re-import is needed. The page replaces the summary counts and rotor statistics at once with the server's answer, and reloads the histograms, analytics, FFT audit and flight table from the server.
+
+| Part of the page | After Apply |
+|---|---|
+| Summary card: Aircraft, Tests, Flights, Balance readings | Cleaned data |
+| Summary card: Avg flights / test, Tests and Flights per rotor (e.g. GB #1, Haupt, Heck) | Cleaned data |
+| Track readings, FFT captures, FFT samples | Cleaned data |
+| Rotor statistics (Overview, Bodenlauf/Ground, Other conditions, Limits, first-vs-last tabs) | Cleaned data (part of the counts) |
+| Histograms, analytics, FFT audit, flight table | Cleaned data, reloaded right after Apply |
+| Badge **CLEANED COPY READY** | Appears only after Apply |
+| File name, file size, "Imported" date and time | **Unchanged**: they describe the original upload, not the cleaned file |
+
+Notes:
+- **A new preview always starts from the original `source.json`**, not from the cleaned data, so cleanups do not add up. To combine options, tick them all in one preview.
+- **Export before running another preview.** A new preview overwrites `preview.json`, which after Apply is also the cleaned file. The page would still show the applied statistics, but the export would contain the new, unapplied preview.
+- **Flight table pages viewed before Apply** may briefly show the old rows before they reload.
+- **File name:** the page currently does not send the original file name, so every import is shown as `aircraft-data.json`.
+
+### Absolute values
+
+Readings can be negative, for example a lateral amplitude of `-0.28` or a track split of `-4`. The sign only shows **direction** (which side or blade); for quality only the **size** matters. So the app drops the sign before comparing:
+
+- `-0.28` is treated as `0.28`. With a limit of 0.25 it is **out of limits**, just like `+0.28`.
+- `-0.0003` counts as a **small amplitude** (≤ 0.0005), just like `+0.0003`.
+
+This applies everywhere a reading is compared: the compliance figures, Qa, the within-limits filters and the small-amplitude filter. The numbers in the data file are never changed; only the comparison ignores the sign.
+
 ## Aircraft families
 
 The aircraft type comes from the file's top-level `AircraftType` field.

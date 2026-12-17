@@ -34,7 +34,7 @@ pnpm workspace with Node.js 24 and TypeScript 5.9.
 | `lib/db` | Drizzle/Postgres package from the project template; **not used** by the app |
 | `artifacts/mockup-sandbox`, `scripts` | Template leftovers; not part of the app |
 | `desktop-build/` | An older copy of the built server and web files |
-| `build-exe-update.bat`, `build-portable.bat`, `start-aircraft-data-cleaner.bat` | Build and start scripts for the desktop and portable apps. They are kept on the development PC and are not yet committed to this repository (see [Development](development.md#building-the-desktop-and-portable-apps)) |
+| `build-exe-update.bat`, `build-portable.bat`, `start-aircraft-data-cleaner.bat` | Build and start scripts for the desktop and portable apps (see [Development](development.md#building-the-desktop-and-portable-apps)) |
 
 ## Backend
 

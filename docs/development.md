@@ -8,7 +8,9 @@
 - Node.js 24 or newer 
 - pnpm recent version (`npm install -g pnpm`)
 
-```powershellgit clone https://github.com/Mohammad01234/Aircraft-Data-Cleaner.git C:\Dev\Aircraft-Data-Cleaner
+```powershell
+git clone https://github.com/Mohammad01234/Aircraft-Data-Cleaner.git C:\Dev\Aircraft-Data-Cleaner
+cd C:\Dev\Aircraft-Data-Cleaner
 pnpm install
 ```
 
@@ -85,7 +87,7 @@ If you change a **statistics** rule rather than a cleanup rule, increase `STATS_
 
 ## Building the desktop and portable apps
 
-Both scripts are in the repository root folder on the development PC (not yet committed to git). They install dependencies if needed and build the page and server in production mode.
+Both scripts are in the repository root folder. They install dependencies if needed and build the page and server in production mode.
 
 **`build-exe-update.bat`** updates the installed desktop app **safely**:
 - Copies `C:\Program Files\Aircraft Data Cleaner` to `%LOCALAPPDATA%\Programs\Aircraft Data Cleaner (Updated)`, and replaces `resources\server` and `resources\web` with the fresh builds.

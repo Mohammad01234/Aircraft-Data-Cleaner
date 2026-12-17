@@ -122,7 +122,7 @@ router.post("/data-sessions/:sessionId/clean/preview", async (req, res): Promise
   }
   try {
     const result = await previewCleanup(parsedParams.data.sessionId, parsedBody.data);
-    if (!result) {
+    if (!result) { 
       res.status(404).json({ error: "This data session was closed. Please import the file again." });
       return;
     }

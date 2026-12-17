@@ -2,7 +2,16 @@
 
 # Statistics, limits and Qa
 
-All statistics are computed in the backend (`scanDataset` and the Qa/rotor helpers in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts)). They are recomputed for the source file at import, for the preview file, and for the cleaned file after apply. Amplitudes and track splits are always compared as **absolute values**.
+Every number the app shows (counts, rotor statistics, Qa, compliance, histograms, FFT audit and the flight table) is calculated by the **server**, not by the page and not stored in the data file. The work is done in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts): `scanDataset` reads a whole file from start to end and counts everything, and the Qa and rotor helpers check each reading against its limit.
+
+The statistics are always **calculated fresh from a file**, at three moments:
+- **Import:** from the uploaded source file, so you see the original data.
+- **Preview:** from the preview file, to get the "After" numbers of the proposal.
+- **Apply:** from the cleaned file, so the whole page switches to the cleaned data.
+
+When a reading is compared with a limit or threshold, its **sign is ignored**: `-0.28` counts the same as `+0.28`, because the sign only shows direction and quality depends on the size. The values in the file are never changed.
+
+The sections below explain each step in detail.
 
 ## When statistics are computed
 

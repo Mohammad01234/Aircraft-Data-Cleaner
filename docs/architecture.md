@@ -21,20 +21,35 @@ The contract between page and server is [`lib/api-spec/openapi.yaml`](../lib/api
 
 ## Monorepo layout
 
-pnpm workspace with Node.js 24 and TypeScript 5.9.
+pnpm workspace with Node.js 26.13.1 and TypeScript 5.9.
 
 | Path | What it is |
 |---|---|
+| `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.json`, `tsconfig.base.json`, `.npmrc` | Root workspace and TypeScript configuration |
 | `artifacts/api-server` | Express 5 backend, bundled with esbuild to `dist/index.mjs` |
+| `artifacts/api-server/src/index.ts`, `app.ts` | Server start-up and Express setup |
 | `artifacts/api-server/src/lib/datasetSessions.ts` | Almost all the logic: streaming JSON reader, statistics, Qa, cleanup rules, output writer |
+| `artifacts/api-server/src/lib/logger.ts` | Logging |
 | `artifacts/api-server/src/routes/data-sessions.ts` | REST routes |
+| `artifacts/api-server/src/routes/health.ts`, `routes/index.ts` | Health-check route and the route list |
 | `artifacts/ch53-data-cleaner` | React 19 + Vite + Tailwind frontend; nearly everything is in `src/App.tsx` |
+| `artifacts/ch53-data-cleaner/src/main.tsx`, `index.css` | Page entry point and styles |
+| `artifacts/ch53-data-cleaner/src/components/ui`, `components/error-boundary.tsx`, `hooks/`, `pages/not-found.tsx` | UI building blocks (buttons, dialogs…), error screen, helpers |
 | `lib/api-spec` | OpenAPI spec and Orval config (`pnpm run codegen`) |
 | `lib/api-zod`, `lib/api-client-react` | Generated Zod schemas and React Query hooks |
 | `lib/db` | Drizzle/Postgres package from the project template; **not used** by the app |
 | `artifacts/mockup-sandbox`, `scripts` | Template leftovers; not part of the app |
+| `.agents/skills/frontend-design`, `skills-lock.json` | An AI coding-agent skill (Anthropic's "frontend-design"); not used by the app |
 | `desktop-build/` | An older copy of the built server and web files |
 | `build-exe-update.bat`, `build-portable.bat`, `start-aircraft-data-cleaner.bat` | Build and start scripts for the desktop and portable apps (see [Development](development.md#building-the-desktop-and-portable-apps)) |
+
+These folders exist only on your PC. Git ignores them, so they are not in the repository:
+
+- `node_modules/` holds installed packages.
+- `artifacts/*/dist/` holds build output.
+- `portable/` holds the zip made by the build script.
+
+The desktop app's window (the Electron shell) is not in the repository either. `build-exe-update.bat` copies the installed app from `C:\Program Files\Aircraft Data Cleaner` and swaps in the new server and web files. So the repository alone can't produce a desktop app from scratch: the app must already be installed on the PC that runs the build.
 
 ## Backend
 

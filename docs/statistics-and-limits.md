@@ -120,7 +120,7 @@ The "Remove tests with worsening quality" option uses Qa; see the known issue in
 
 ## Within limits
 
-A rotor in a flight is **within limits** (`rotorWithinLimits`) when, in **every** Qa condition, it has every balance axis that has a limit, each at or under that limit, plus (main rotor only) a track split at or under the track limit. If a rotor has no limit anywhere, the result is "unknown", not "within".
+A rotor in a flight is **within limits** (`rotorWithinLimits`) when, in **every** condition, it has every balance axis that has a limit, each at or under that limit, plus (main rotor only) a track split at or under the track limit. If a rotor has no limit anywhere, the result is "unknown", not "within".
 
 ## Counts in the Overview
 

@@ -70,19 +70,6 @@ Use the same option name everywhere, with exactly the same spelling. A misspelle
 
 If you change a **statistics** rule rather than a cleanup rule, increase `STATS_VERSION` in `datasetSessions.ts` so saved sessions are recounted.
 
-## Testing against real files
-
-There is no automated test suite yet. The backend functions can be run on a real file without the server, using `tsx`:
-
-```powershell
-$env:DATA_SESSIONS_DIR = "$env:TEMP\adc-test"
-node --import file:///C:/Dev/Aircraft-Data-Cleaner/node_modules/.pnpm/tsx@4.23.13/node_modules/tsx/dist/esm/index.mjs my-check.mts
-```
-
-where `my-check.mts` imports `artifacts/api-server/src/lib/datasetSessions.ts`, calls `createDataSession(stream, name)` and `previewCleanup(id, options)`, and inspects `<DATA_SESSIONS_DIR>/<id>/preview.json`.
-
-A useful check is that, **with every option off**, `preview.json` is byte-identical to the source; compare the two files' SHA-256 hashes.
-
 ## Building the desktop and portable apps
 
 Both scripts are in the repository root folder on the development PC (not yet committed to git). They install dependencies if needed and build the page and server in production mode.

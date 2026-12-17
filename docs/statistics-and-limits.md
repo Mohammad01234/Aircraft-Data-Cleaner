@@ -60,7 +60,7 @@ The aircraft type comes from the file's top-level `AircraftType` field.
 |---|---|---|---|
 | `ch53` | CH53 | Haupt, Heck | Bodenlauf, Hovern OGE, 90 Knoten, 110 Knoten, 130 Knoten |
 | `bk117` | H145 family, model BK117 | Main, Tail, Cabin | Ground, Hover (IGE), 80 KIAS, 120 KIAS, VH |
-| `h145` + `luh` | H145 family, model H145LUH | Main, Tail, Cabin | same as above |
+| `h145` + `luh` | H145 family, model LUH | Main, Tail, Cabin | same as above |
 | `h145` | H145 family, model H145 | Main, Tail, Cabin | same as above |
 | anything else | GENERIC | read from the data | read from the data |
 

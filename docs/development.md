@@ -5,11 +5,10 @@
 ## Requirements
 
 - Windows 10/11 (the scripts are `.bat` files; the code itself runs anywhere Node runs)
-- Node.js 24
-- pnpm (`npm install -g pnpm`)
+- Node.js 24 or newer 
+- pnpm recent version (`npm install -g pnpm`)
 
-```powershell
-cd C:\Dev\Aircraft-Data-Cleaner
+```powershellgit clone https://github.com/Mohammad01234/Aircraft-Data-Cleaner.git C:\Dev\Aircraft-Data-Cleaner
 pnpm install
 ```
 

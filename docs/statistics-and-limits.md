@@ -37,20 +37,6 @@ Apply     preview.json = cleaned file ──scan──► statistics shown (clea
 
 A fourth scan happens when the server starts and a saved session was counted with older statistics rules (its `statsVersion` is older than `STATS_VERSION`): it is scanned once more in the background and updated (see [When statistics rules change](#when-statistics-rules-change)).
 
-### What the page shows after Apply
-
-Apply updates the same session; no re-import is needed. The page replaces the summary counts and rotor statistics at once with the server's answer, and reloads the histograms, analytics, FFT audit and flight table from the server.
-
-| Part of the page | After Apply |
-|---|---|
-| Summary card: Aircraft, Tests, Flights, Balance readings | Cleaned data |
-| Summary card: Avg flights / test, Tests and Flights per rotor (e.g. GB #1, Haupt, Heck) | Cleaned data |
-| Track readings, FFT captures, FFT samples | Cleaned data |
-| Rotor statistics (Overview, Bodenlauf/Ground, Other conditions, Limits, first-vs-last tabs) | Cleaned data (part of the counts) |
-| Histograms, analytics, FFT audit, flight table | Cleaned data, reloaded right after Apply |
-| Badge **CLEANED COPY READY** | Appears only after Apply |
-| File name, file size, "Imported" date and time | **Unchanged**: they describe the original upload, not the cleaned file |
-
 Notes:
 - **A new preview always starts from the original `source.json`**, not from the cleaned data, so cleanups do not add up. To combine options, tick them all in one preview.
 - **Export before running another preview.** A new preview overwrites `preview.json`, which after Apply is also the cleaned file. The page would still show the applied statistics, but the export would contain the new, unapplied preview.

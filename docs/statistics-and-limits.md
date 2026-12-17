@@ -128,7 +128,6 @@ A rotor in a flight is **within limits** (`rotorWithinLimits`) when, in **every*
 - **AVG flights per test:** flights ÷ tests.
 - **Tests per rotor:** a test counts for a rotor when one of its flights has a BalanceData or TrackData entry for that Part.
 - **Flights per rotor:** each flight counts once per Part it has data for. Cabin is not counted here.
-- **Compliance violations:** for CH-53 part names (Haupt, Heck), the number of balance readings above the CH-53 limit for each axis.
 
 ## Rotor statistics
 

@@ -172,7 +172,7 @@ One value per test; the histogram shows how many tests have each value. The bin 
 
 ### Plot 8 · Other conditions · first vs last flight
 
-A bar chart of the "Other first vs last" table for the chosen rotor (Main, Tail or Cabin): mean ± 1 SD of the first and last other-condition flight per condition and measurement, with `n` under each bar and a red Qa limit line. The limit line can be hidden with **Hide limit**; no line is drawn where there is no limit (for example BK117 and H145-LUH Tail outside Ground). **Show values** shows the numbers as a table.
+A bar chart of the "Other first vs last" table for the chosen rotor (Main, Tail or Cabin): mean ± 1 SD of the first and last other-condition flight per condition and measurement, with `n` under each bar and a red limit line. The limit line can be hidden with **Hide limit**; no line is drawn where there is no limit (for example BK117 and H145-LUH Tail outside Ground). **Show values** shows the numbers as a table.
 
 ## FFT sample audit
 

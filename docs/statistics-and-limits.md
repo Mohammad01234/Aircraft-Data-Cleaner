@@ -56,7 +56,7 @@ This applies everywhere a reading is compared: the compliance figures, Qa, the w
 
 The aircraft type comes from the file's top-level `AircraftType` field.
 
-| `AircraftType` contains | Family / model | Rotors (Parts) | Qa conditions |
+| `AircraftType` contains | Family / model | Rotors (Parts) | Conditions |
 |---|---|---|---|
 | `ch53` | CH53 | Haupt, Heck | Bodenlauf, Hovern OGE, 90 Knoten, 110 Knoten, 130 Knoten |
 | `bk117` | H145 family, model BK117 | Main, Tail, Cabin | Ground, Hover (IGE), 80 KIAS, 120 KIAS, VH |

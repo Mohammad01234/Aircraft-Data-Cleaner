@@ -26,7 +26,7 @@ pnpm workspace with Node.js 26.13.1 and TypeScript 5.9.
 | Path | What it is |
 |---|---|
 | `package.json` | Root of the workspace. Its scripts run for the whole project: `pnpm run typecheck` checks the libraries and then every app, and `pnpm run build` runs the typecheck and then each package's own build. It also pins the TypeScript version (5.9) used everywhere |
-| `pnpm-workspace.yaml` | Tells pnpm which folders are packages (`artifacts/*`, `lib/*`, `scripts`), so they can use each other as `@workspace/...`. It also holds the shared version list (`catalog`) for packages like React, Vite and Zod, fixed versions (`overrides`), and the 1-day rule that blocks package versions published less than 24 hours ago (`minimumReleaseAge`) |
+| `pnpm-workspace.yaml` | Tells pnpm which folders are packages (`artifacts/*`, `lib/*`, `scripts`), so they can use each other as `@workspace/...`. It also holds the shared version list (`catalog`) for packages like React, Vite and Zod, fixed versions (`overrides`) |
 | `pnpm-lock.yaml` | The exact version of every installed package, written by pnpm. It makes `pnpm install` give the same result on every PC. Don't edit it by hand |
 | `tsconfig.base.json` | Shared TypeScript settings (strict type checks, ES2022 output) that every package's own `tsconfig.json` builds on |
 | `tsconfig.json` | Lets `tsc --build` (`pnpm run typecheck:libs`) check the shared libraries in `lib/` together, in the right order |

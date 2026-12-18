@@ -97,7 +97,6 @@ At start the server loads every session folder. A broken folder (missing `source
 | `NODE_ENV` | server, Vite | `production` for release builds. On the server it also switches logs to plain JSON (no `pino-pretty`); in Vite it turns off the Replit plugins |
 | `LOG_LEVEL` | server | How much the server logs: `info` (default), `debug`, `warn`, `error`, … |
 | `LOCALAPPDATA` | server | Set by Windows itself. Decides where sessions go when `DATA_SESSIONS_DIR` isn't set |
-| `REPL_ID` | Vite | Set only on Replit; turns on Replit-only plugins in development. Not needed on a PC |
 
 - **`PORT` and `BASE_PATH` are needed even for a build:** `vite.config.ts` stops with an error if either is missing, although a build never opens a port.
 - **The dev proxy is fixed to port 8080:** in development Vite forwards `/api` to `http://localhost:8080`, so the backend must run with `PORT=8080`.

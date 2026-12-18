@@ -25,7 +25,12 @@ pnpm workspace with Node.js 26.13.1 and TypeScript 5.9.
 
 | Path | What it is |
 |---|---|
-| `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.json`, `tsconfig.base.json`, `.npmrc` | Root workspace and TypeScript configuration |
+| `package.json` | Root of the workspace. Its scripts run for the whole project: `pnpm run typecheck` checks the libraries and then every app, and `pnpm run build` runs the typecheck and then each package's own build. It also pins the TypeScript version (5.9) used everywhere |
+| `pnpm-workspace.yaml` | Tells pnpm which folders are packages (`artifacts/*`, `lib/*`, `scripts`), so they can use each other as `@workspace/...`. It also holds the shared version list (`catalog`) for packages like React, Vite and Zod, fixed versions (`overrides`), and the 1-day rule that blocks package versions published less than 24 hours ago (`minimumReleaseAge`) |
+| `pnpm-lock.yaml` | The exact version of every installed package, written by pnpm. It makes `pnpm install` give the same result on every PC. Don't edit it by hand |
+| `tsconfig.base.json` | Shared TypeScript settings (strict type checks, ES2022 output) that every package's own `tsconfig.json` builds on |
+| `tsconfig.json` | Lets `tsc --build` (`pnpm run typecheck:libs`) check the shared libraries in `lib/` together, in the right order |
+| `.npmrc` | pnpm install settings: don't install or enforce peer dependencies automatically |
 | `artifacts/api-server` | Express 5 backend, bundled with esbuild to `dist/index.mjs` |
 | `artifacts/api-server/src/index.ts`, `app.ts` | Server start-up and Express setup |
 | `artifacts/api-server/src/lib/datasetSessions.ts` | Almost all the logic: streaming JSON reader, statistics, limits, cleanup rules, output writer |
@@ -53,7 +58,8 @@ The desktop app's window (the Electron shell) is not in the repository either. `
 
 ## Backend
 
-- **Streaming:** the uploaded file is streamed to disk, then read aircraft by aircraft with `stream-json` (`aircraftItems`). Even multi-GB files are never fully in memory. Top-level metadata (everything except `Aircraft`) is read separately (`collectMetadata`).
+- **Server start-up** (`index.ts`, `app.ts`): the server stops at once if `PORT` is missing or invalid. It logs every request (method, path, status), allows requests from any origin (CORS), puts all routes under `/api`, and also serves the built page from `STATIC_DIR` when that is set.
+- **Streaming:** the uploaded file is streamed to disk, then read aircraft by aircraft with `stream-json` (`aircraftItems`). Files are never fully in memory; uploads over **2 GB** are rejected. Top-level metadata (everything except `Aircraft`) is read separately (`collectMetadata`).
 - **Exact numbers:** every number is parsed as a `RawNumber` that behaves like a number but remembers its source text, so writing the data back gives the exact original text.
 - **Exact strings and layout:** before writing, `readSourceStyle` scans the source once for its line ending, indentation, colon spacing and every string literal spelled differently from standard JSON. `pretty` / `writeDataset` then write the output in that style.
 - **Preview:** `previewCleanup` runs the rules on each aircraft and writes each result to a temporary `aircraft-N.json`. Records with tail-number variants are kept apart and merged at the end. Everything is joined into `preview.json`, which is then scanned again to get the "after" counts.
@@ -68,9 +74,17 @@ Each session is a folder under `%LOCALAPPDATA%\ch53-data-cleaner\sessions\<uuid>
 | `source.json` | The uploaded file, unchanged |
 | `session.json` | Session summary: counts, analytics, FFT audit, flight table, log, last preview |
 | `preview.json` | The latest preview; after apply, also the cleaned file |
-| `aircraft-N.json` | Temporary per-aircraft files from the last preview |
+| `aircraft-N.json` | Per-aircraft files written during a preview. They are **never deleted** until the session is closed, and a smaller later preview leaves the older higher-numbered files behind, so a large CH-53G session can grow to several GB |
 
 At start the server loads every session folder. A broken folder (missing `source.json` or `session.json`) is deleted once it is more than a day old. If a session's `statsVersion` is older than `STATS_VERSION`, its statistics are recounted once.
+
+- **Sessions never expire.** They survive restarts and stay until you close them in the app; closing deletes the whole folder.
+- **Disk use adds up.** Each session keeps a full copy of the uploaded file, so many open sessions can take many GB. Close old sessions in the app, or delete their folders while the app is closed.
+- **A failed upload is cleaned up right away:** its folder is deleted (file too large, empty, or no aircraft found).
+- **`session.json` is saved safely:** it is written to a `.tmp` file and then renamed, and saves for one session never overlap, so a crash can't leave a half-written file.
+- **A session folder can be moved:** file paths are stored by name only and rebuilt on load.
+- **Every preview starts from `source.json`,** not from the cleaned file, so cleanups don't build on each other: a new preview replaces the previous one.
+- **Known bug:** Apply doesn't copy anything; it marks `preview.json` as the cleaned file. A new preview after Apply overwrites it, so an export made then contains the new, unapplied preview. Export right after Apply.
 
 ### Environment variables
 
@@ -80,7 +94,21 @@ At start the server loads every session folder. A broken folder (missing `source
 | `BASE_PATH` | Vite | Base URL path of the page (required, usually `/`) |
 | `DATA_SESSIONS_DIR` | server | Optional: where sessions are stored |
 | `STATIC_DIR` | server | Optional: also serve the built page from this folder (desktop and portable apps) |
-| `NODE_ENV` | build | `production` for release builds |
+| `NODE_ENV` | server, Vite | `production` for release builds. On the server it also switches logs to plain JSON (no `pino-pretty`); in Vite it turns off the Replit plugins |
+| `LOG_LEVEL` | server | How much the server logs: `info` (default), `debug`, `warn`, `error`, … |
+| `LOCALAPPDATA` | server | Set by Windows itself. Decides where sessions go when `DATA_SESSIONS_DIR` isn't set |
+| `REPL_ID` | Vite | Set only on Replit; turns on Replit-only plugins in development. Not needed on a PC |
+
+- **`PORT` and `BASE_PATH` are needed even for a build:** `vite.config.ts` stops with an error if either is missing, although a build never opens a port.
+- **The dev proxy is fixed to port 8080:** in development Vite forwards `/api` to `http://localhost:8080`, so the backend must run with `PORT=8080`.
+- **What the `.bat` scripts set:**
+
+  | Script | Sets |
+  |---|---|
+  | `build-exe-update.bat`, `build-portable.bat` | `PORT=5000`, `BASE_PATH=/`, `NODE_ENV=production` (for the build only) |
+  | `start-aircraft-data-cleaner.bat` | `PORT=5000`, `NODE_ENV=production`, `STATIC_DIR=<folder>\web` |
+
+  None of them set `DATA_SESSIONS_DIR`, so the desktop and portable apps both store sessions in `%LOCALAPPDATA%\ch53-data-cleaner\sessions`.
 
 ## REST API
 

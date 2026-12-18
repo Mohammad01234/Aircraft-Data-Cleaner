@@ -151,8 +151,115 @@ The request is checked against the generated Zod schema, which **drops any field
 
 ## Frontend
 
-A single React page (`App.tsx`) using the generated hooks (`useCreateDataSession`, `usePreviewCleanup`, …) and Recharts for the charts. The Vite dev server proxies `/api` to `http://localhost:8080` (set in `vite.config.ts`). In the desktop and portable apps, the server itself serves the built page (`STATIC_DIR`).
+A single React page (`App.tsx`) using the generated hooks (`useCreateDataSession`, `usePreviewCleanup`, …). No chart library is used: the histograms are plain HTML bars and plot 8 is drawn as SVG, both in `App.tsx`. The Vite dev server proxies `/api` to `http://localhost:8080` (set in `vite.config.ts`). In the desktop and portable apps, the server itself serves the built page (`STATIC_DIR`).
 
 ## Desktop app
 
 The installed app (`C:\Program Files\Aircraft Data Cleaner`) is an Electron shell, whose source is not in this repository. It runs the built server from `resources\server` and loads the page from `resources\web`. Updating it means replacing those two folders with fresh builds, which is what `build-exe-update.bat` does.
+
+## Main functions
+
+The most important functions, by file. Helper functions that only read or format a value (`asRecord`, `text`, `numberOrNull`, …) are left out.
+
+### Backend: `artifacts/api-server/src/lib/datasetSessions.ts`
+
+**Sessions** (called by the REST routes)
+
+| Function | What it does |
+|---|---|
+| `createDataSession` | Saves an upload as `source.json`, scans it and creates the session |
+| `getDataSession`, `getSessionAnalytics`, `getFftAudit`, `getSessionFlights` | Return a session's summary, analytics, FFT audit and a page of the flight table |
+| `previewCleanup` | Runs the chosen cleanup options, writes `preview.json` and returns Before/After counts and the log |
+| `applyCleanup` | Makes the preview the cleaned file and refreshes the statistics |
+| `getDownload` | Returns the cleaned file for Export |
+| `closeDataSession` | Deletes a session and its folder |
+| `saveSession`, `loadSavedSessions` | Write `session.json` safely, and load every session at start-up |
+
+**Reading the file**
+
+| Function | What it does |
+|---|---|
+| `parsePreservingNumbers` | Parses JSON while keeping every number's exact source text (`RawNumber`) |
+| `aircraftItems` | Streams the file and yields one aircraft at a time |
+| `collectMetadata` | Reads the top-level fields except `Aircraft` |
+| `scanDataset` | Reads a whole file and builds the counts, analytics, FFT audit and flight table |
+| `buildFftAudit` | Runs the FFT checks on one aircraft |
+
+**Statistics and limits**
+
+| Function | What it does |
+|---|---|
+| `buildQaConfig` | Works out an aircraft type's conditions, rotor parts, axes and track limit |
+| `qaBalanceLimit` | Returns the balance limit for one rotor, axis, condition and date |
+| `rotorDataForFlight` | Collects one flight's balance and track readings per rotor |
+| `rotorWithinLimits` | Decides whether a rotor in a flight is within limits in every condition |
+| `addTestToRotorStats`, `finishRotorStats` | Build the rotor statistics (ground-only, other conditions, first vs last) |
+
+**Cleanup rules**
+
+| Function | What it does |
+|---|---|
+| `applyEarlyAircraftRules` | Runs steps 1–7 on each aircraft: empty flights, within-limits filters, small amplitude, merge and split by days |
+| `applyLateAircraftRules` | Runs the steps that need the merged record: date corrections and targeted tests |
+| `keepTestswithMaininLIMITS`, `keepTestswithTailinLIMITS`, `keepTestswithCabininLIMITS` | The three within-limits filters |
+| `removeSmallAmplitudeFromFlight` | Removes near-zero balance readings and everything linked to them |
+| `mergeTestsByGap`, `splitTestsByGap` | Merge or split tests by the gap in days between flights |
+| `recomputeTestRange` | Resets a test's `Started`/`Ended` from its flights after a change |
+
+**Writing the file**
+
+| Function | What it does |
+|---|---|
+| `readSourceStyle` | Detects the source file's line ending, indentation and colon spacing |
+| `pretty`, `writeDataset` | Write the output JSON in the source file's style |
+
+### Routes: `artifacts/api-server/src/routes/data-sessions.ts`
+
+One handler per REST route. Each checks the request with the generated Zod schema, calls the matching function above, and checks the response before sending it.
+
+### Page: `artifacts/ch53-data-cleaner/src/App.tsx`
+
+| Component | What it shows |
+|---|---|
+| `App` | Sets up React Query and shows the `Workbench` |
+| `Workbench` | The whole page: import, summary, rotor statistics, histograms, FFT audit, flight table, cleanup options, preview, apply and export |
+| `MergeDaysRow`, `SplitDaysRow` | The merge and split options with their day pickers |
+| `HistogramCard` | One of histograms 1–7 |
+| `FirstLastCharts`, `FirstLastChart` | Plot 8 (first vs last flight), drawn as SVG |
+| `RotorStatsPanel`, `FirstLastTable` | The rotor statistics menu and its tables |
+| `ActivityPanel` | The activity list |
+
+## Libraries
+
+The libraries the code actually uses. Many more packages are listed in the page's `package.json` (most Radix UI packages, `react-hook-form`, `recharts`, `wouter`, …); they come from the project template and are not used by the app.
+
+### Backend
+
+| Library | Used for |
+|---|---|
+| `express` | The web server and its routes |
+| `cors` | Allows requests from any origin |
+| `stream-json`, `stream-chain` | Reading large JSON files piece by piece, one aircraft at a time |
+| `pino`, `pino-http` | Logging (`pino-pretty` makes the logs readable in development) |
+| `zod` (through `@workspace/api-zod`) | Checking requests and responses against the API spec |
+| Node.js built-ins (`node:fs`, `node:path`, `node:crypto`, …) | Files and folders, session IDs |
+| `esbuild` | Bundles the server into `dist/index.mjs` |
+
+### Page
+
+| Library | Used for |
+|---|---|
+| `react`, `react-dom` | The page itself |
+| `@tanstack/react-query` | Loading data from the server, caching it and refreshing it after Apply |
+| `@workspace/api-client-react` | The generated hooks that call the API (`useCreateDataSession`, `usePreviewCleanup`, …) |
+| `lucide-react` | The icons |
+| `@radix-ui/react-popover`, `@radix-ui/react-menubar` | The day pickers and the rotor statistics menu |
+| `tailwindcss`, `clsx`, `tailwind-merge`, `class-variance-authority` | Styling |
+| `vite` | Development server and production build |
+
+### Shared
+
+| Library | Used for |
+|---|---|
+| `orval` | Generates the Zod schemas and React Query hooks from `openapi.yaml` |
+| `typescript` | Type checking for all packages |

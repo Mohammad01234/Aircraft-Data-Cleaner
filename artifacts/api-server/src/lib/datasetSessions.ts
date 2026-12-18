@@ -23,7 +23,6 @@ type CleanupOptions = {
   keepTestswithTailinLIMITS: boolean;
   keepTestswithCabininLIMITS: boolean;
   removeSmallAmplitude: boolean;
-  removeWorseningQa: boolean;
   mergeKnownTailVariants: boolean;
   removeJunkAircraft: boolean;
   applyDateCorrections: boolean;
@@ -1223,7 +1222,6 @@ function removeSmallAmplitudeFromFlight(flight: RecordValue, threshold: number):
 // Any other aircraft type falls back to a structure read from that aircraft's own data
 // (whichever test conditions and part/axis combinations actually appear) with generic
 // default limits, so Qa can still be computed, approximately, for unlisted aircraft types.
-const QA_DEFAULT_FACTOR = 10;
 const QA_CH53_CONDS = ["Bodenlauf", "Hovern OGE", "90 Knoten", "110 Knoten", "130 Knoten"];
 const QA_CH53_COLS: Array<[string, string]> = [["Haupt", "Lateral"], ["Haupt", "Vertikal"], ["Heck", "Radial"], ["Heck", "Axial"]];
 const QA_H145_CONDS = ["Ground", "Hover (IGE)", "80 KIAS", "120 KIAS", "VH"];
@@ -1332,45 +1330,6 @@ function qaBalanceLimit(cfg: QaConfig, rotor: string, axis: string, cond: string
     return base[normKey(cond)] ?? 0.2;
   }
   return 0.2;
-}
-
-// Qa per rotor part for one flight: the average, over every (condition x part/axis) term,
-// of value / limit, with a missing measurement counted as 10x its limit. Returns null when
-// this aircraft's Qa structure could not be determined (no usable conditions or columns).
-function computeFlightRotorQa(flight: RecordValue, cfg: QaConfig, flightDay: number): Map<string, number> | null {
-  if (!cfg.conds.length || !cfg.cols.length) return null;
-  const track = new Map<string, number>();
-  for (const entry of asItems(flight.TrackData).map(asRecord)) {
-    if (normKey(entry.Part) === normKey(cfg.trackPart)) {
-      const value = numberOrNull(entry.TrackSplit);
-      if (value != null) track.set(qaConditionKey(cfg, entry.TestCondition), Math.abs(value));
-    }
-  }
-  const balance = new Map<string, number>();
-  for (const entry of asItems(flight.BalanceData).map(asRecord)) {
-    const value = numberOrNull(entry.Amplitude);
-    if (value != null) {
-      balance.set(`${qaConditionKey(cfg, entry.TestCondition)}|${normKey(entry.Part)}|${normKey(entry.Axis)}`, Math.abs(value));
-    }
-  }
-  const terms: Array<{ rotor: string; ratio: number }> = [];
-  for (const cond of cfg.conds) {
-    const key = qaConditionKey(cfg, cond);
-    const trackValue = track.get(key);
-    terms.push({ rotor: cfg.trackPart, ratio: trackValue == null ? QA_DEFAULT_FACTOR : trackValue / cfg.trackLimit });
-    for (const [rotor, axis] of cfg.cols) {
-      const value = balance.get(`${key}|${normKey(rotor)}|${normKey(axis)}`);
-      const limit = qaBalanceLimit(cfg, rotor, axis, cond, flightDay);
-      if (limit == null) continue; // no limit for this measurement: not part of Qa
-      terms.push({ rotor, ratio: value == null ? QA_DEFAULT_FACTOR : value / limit });
-    }
-  }
-  const rotorQa = new Map<string, number>();
-  for (const rotor of cfg.rotors) {
-    const ratios = terms.filter((term) => normKey(term.rotor) === normKey(rotor)).map((term) => term.ratio);
-    if (ratios.length) rotorQa.set(rotor, ratios.reduce((sum, value) => sum + value, 0) / ratios.length);
-  }
-  return rotorQa;
 }
 
 // ---------------------------------------------------------------------------
@@ -1701,37 +1660,6 @@ function finishRotorStats(stats: Map<string, RotorAccumulator>, cfg: QaConfig | 
     }));
 }
 
-// Deletes an entire test when any rotor's Qa gets worse from one flight to the next flight
-// within that same test (comparing flights in their stored order, not sorted by date).
-function removeTestsWithWorseningQa(
-  tests: RecordValue[],
-  cfg: QaConfig,
-  tail: string,
-  log: string[],
-): RecordValue[] {
-  return tests.filter((test) => {
-    let previous: Map<string, number> | null = null;
-    let reason = "";
-    for (const flight of asItems(test.Flights).map(asRecord)) {
-      const current = computeFlightRotorQa(flight, cfg, dayNumber(flight.Started));
-      if (previous && current) {
-        for (const [rotor, newQa] of current) {
-          const oldQa = previous.get(rotor);
-          if (oldQa != null && newQa > oldQa && !reason) {
-            reason = `${rotor} Qa increased (${oldQa.toFixed(4)} -> ${newQa.toFixed(4)})`;
-          }
-        }
-      }
-      if (current) previous = current;
-    }
-    if (reason) {
-      log.push(`${tail}: removed test ${text(test.TestNumber, "?")} (${reason}).`);
-      return false;
-    }
-    return true;
-  });
-}
-
 // Keeps a test only if at least one of its flights has data for `rotor` in every
 // Qa condition, with every balance amplitude (and, for the track rotor, every
 // track split) at or under its limit. Measurements without a limit are not
@@ -1817,11 +1745,10 @@ function keepTestswithCabininLIMITS(tests: RecordValue[], cfg: QaConfig, tail: s
 //   2. Keep tests with Main / Tail / Cabin within limits (in that order)
 //   3. Remove small amplitude
 //   4. Merge by days, then split by days
-//   5. Remove worsening Qa
 //   -- the steps above run in applyEarlyAircraftRules --
-//   6. Remove junk aircraft
-//   7. Merge known tail variants
-//   8. Apply date corrections, then remove targeted tests
+//   5. Remove junk aircraft
+//   6. Merge known tail variants
+//   7. Apply date corrections, then remove targeted tests
 //   -- these last two run in applyLateAircraftRules, on the merged record --
 function applyEarlyAircraftRules(
   aircraft: RecordValue,
@@ -1890,10 +1817,6 @@ function applyEarlyAircraftRules(
   }
   if (options.mergeByDays) tests = mergeTestsByGap(tests, options.mergeGapDays, tail, log);
   if (options.splitByDays) tests = splitTestsByGap(tests, options.splitGapDays, tail, log);
-  if (options.removeWorseningQa) {
-    const qaConfig = buildQaConfig(aircraftType, trackUnits, tests);
-    tests = removeTestsWithWorseningQa(tests, qaConfig, tail, log);
-  }
   aircraft.Tests = tests;
   return aircraft;
 }

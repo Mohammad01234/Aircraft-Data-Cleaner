@@ -17,17 +17,16 @@ The options always run in this fixed order, whatever order you tick them in. Eac
 5. Remove near-zero balance measurements
 6. Merge tests by day gap
 7. Split tests by day gap
-8. Remove tests with worsening Qa
-9. Remove junk aircraft (the whole record is dropped)
-10. Merge known tail variants (the records of one aircraft are combined into one)
-11. Apply date corrections (84+24, 84+34, 85+07)
-12. Remove targeted tests, including moving the 85+01 tests to `AndreasSeparatedTests`
+8. Remove junk aircraft (the whole record is dropped)
+9. Merge known tail variants (the records of one aircraft are combined into one)
+10. Apply date corrections (84+24, 84+34, 85+07)
+11. Remove targeted tests, including moving the 85+01 tests to `AndreasSeparatedTests`
 
-Steps 1–8 run on each aircraft record as it is read. Steps 11–12 run after the tail variants are merged, so for a merged aircraft they see the combined record under its main tail number (for example `85+03`, including the tests that were stored under `8503`).
+Steps 1–8 run on each aircraft record as it is read. Steps 10–11 run after the tail variants are merged, so for a merged aircraft they see the combined record under its main tail number (for example `85+03`, including the tests that were stored under `8503`).
 
 Results depend on the order. For example:
 - The within-limits filters (2–4) check the original tests, before merging or splitting by day gap. Ticking all three keeps only tests that pass all three.
-- The date corrections and targeted removals (11–12) find their tests by start date. When merge or split by days (6–7) is also ticked, those dates can change, and a correction that no longer finds its test writes a "needs manual review" line instead of changing anything.
+- The date corrections and targeted removals (10–11) find their tests by start date. When merge or split by days (6–7) is also ticked, those dates can change, and a correction that no longer finds its test writes a "needs manual review" line instead of changing anything.
 
 ## Defaults
 
@@ -106,12 +105,6 @@ Removes balance readings with `|Amplitude| <= 0.0005` ips. For each removed read
 - FftData captures
 - `PredictedBalance` and `PredictedTrack` entries in `SolveResults`
 - `Adjustments[].Parts` entries for that part
-
-## Remove tests with worsening quality (`removeWorseningQ`)
-
-Meant to delete a test when any rotor's Qa value increases from one flight to the next, comparing flights in stored order. Qa is explained in [Statistics, limits and Qa](statistics-and-limits.md#qa-quality-value).
-
-> **Known issue: this option currently does nothing.** The frontend and API send `removeWorseningQ`, but the backend reads `removeWorseningQa`, so the rule never runs. The backend typecheck reports this mismatch (`data-sessions.ts(124,70)`). The fix is to rename `removeWorseningQa` to `removeWorseningQ` in the `CleanupOptions` type and in its `if` in `datasetSessions.ts`.
 
 ## Merge known tail variants (`mergeKnownTailVariants`)
 

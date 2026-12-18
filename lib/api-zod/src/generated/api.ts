@@ -366,7 +366,6 @@ export const PreviewCleanupBody = zod.object({
   "keepTestswithTailinLIMITS": zod.boolean(),
   "keepTestswithCabininLIMITS": zod.boolean(),
   "removeSmallAmplitude": zod.boolean(),
-  "removeWorseningQ": zod.boolean(),
   "mergeKnownTailVariants": zod.boolean(),
   "removeJunkAircraft": zod.boolean(),
   "applyDateCorrections": zod.boolean(),

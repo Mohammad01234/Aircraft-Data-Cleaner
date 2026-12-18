@@ -13,7 +13,7 @@ You import a dataset, look at its statistics and histograms, choose cleanup opti
 - **Rotor statistics:** ground-only and other-condition flights, tests within Qa limits, first-vs-last flight comparisons.
 - **Histograms 1–7** (flight distribution per test) and **plot 8** (first vs last flight per condition, with Qa limit lines).
 - **FFT sample audit:** data-quality findings, values never edited.
-- **12 cleanup options:** empty flights, merge/split tests by day gap, near-zero readings, Qa worsening, Main/Tail/Cabin within-limits filters, documented corrections.
+- **11 cleanup options:** empty flights, merge/split tests by day gap, near-zero readings, Main/Tail/Cabin within-limits filters, documented corrections.
 - **Before → After preview** with every proposed operation listed, then apply and download `<name>_CLEANED.json`.
 
 ## Quick start (development)
@@ -42,8 +42,8 @@ Open http://localhost:5173.
 | Document | Contents |
 |---|---|
 | [User guide](docs/user-guide.md) | Using the app from import to export, every section of the page |
-| [Cleanup options](docs/cleanup-options.md) | What each of the 12 options does, exactly |
-| [Statistics, limits and Qa](docs/statistics-and-limits.md) | Limit tables, Qa, rotor statistics, histogram rules, plot 8, FFT audit |
+| [Cleanup options](docs/cleanup-options.md) | What each of the 11 options does, exactly |
+| [Statistics, limits and Qa](docs/statistics-and-limits.md) | Limit tables, rotor statistics, histogram rules, plot 8, FFT audit |
 | [Data format](docs/data-format.md) | Input JSON structure and how the output preserves it |
 | [Architecture and API](docs/architecture.md) | Monorepo layout, backend, REST API, session storage |
 | [Development guide](docs/development.md) | Setup, codegen, typecheck, adding a cleanup option, building the desktop and portable apps, known issues |

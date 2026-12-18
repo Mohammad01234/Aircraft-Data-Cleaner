@@ -28,7 +28,7 @@ pnpm workspace with Node.js 26.13.1 and TypeScript 5.9.
 | `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.json`, `tsconfig.base.json`, `.npmrc` | Root workspace and TypeScript configuration |
 | `artifacts/api-server` | Express 5 backend, bundled with esbuild to `dist/index.mjs` |
 | `artifacts/api-server/src/index.ts`, `app.ts` | Server start-up and Express setup |
-| `artifacts/api-server/src/lib/datasetSessions.ts` | Almost all the logic: streaming JSON reader, statistics, Qa, cleanup rules, output writer |
+| `artifacts/api-server/src/lib/datasetSessions.ts` | Almost all the logic: streaming JSON reader, statistics, limits, cleanup rules, output writer |
 | `artifacts/api-server/src/lib/logger.ts` | Logging |
 | `artifacts/api-server/src/routes/data-sessions.ts` | REST routes |
 | `artifacts/api-server/src/routes/health.ts`, `routes/index.ts` | Health-check route and the route list |

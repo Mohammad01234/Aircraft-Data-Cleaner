@@ -48,7 +48,7 @@ cd C:\Dev\Aircraft-Data-Cleaner\artifacts\api-server; pnpm run typecheck
 cd C:\Dev\Aircraft-Data-Cleaner\artifacts\ch53-data-cleaner; pnpm run typecheck
 ```
 
-The backend currently reports one known error, `data-sessions.ts(124,70)`, the `removeWorseningQ` / `removeWorseningQa` mismatch (see Known issues). Any other error is new.
+Both should finish without errors.
 
 ## Changing the API (codegen)
 
@@ -112,7 +112,6 @@ Neither build script runs codegen or the typechecks, so run those first.
 
 ## Known issues
 
-- **"Remove tests with worsening quality (Qa)" never runs.** The page and API send `removeWorseningQ`, but the backend reads `removeWorseningQa`. To fix it, rename the field in `type CleanupOptions` and its `if` in `datasetSessions.ts` to `removeWorseningQ`.
 - **No automated tests or CI.** Checks are done by hand.
 - **Unused template code.** `lib/db`, `artifacts/mockup-sandbox` and `scripts` come from the project template and are unused by the code. `artifacts/api-server/package.json` still lists `@workspace/db` as a dependency, so it is installed, but nothing imports it. `replit.md` is a template file.
 - **Old desktop build.** `desktop-build/` is an older build, not updated by the scripts.

@@ -2,7 +2,7 @@
 
 # Statistics, limits and Qa
 
-Every number the app shows (counts, rotor statistics, Qa, compliance, histograms, FFT audit and the flight table) is calculated by the **server**, not by the page and not stored in the data file. The work is done in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts): `scanDataset` reads a whole file from start to end and counts everything, and the Qa and rotor helpers check each reading against its limit.
+Every number the app shows (counts, rotor statistics, compliance, histograms, FFT audit and the flight table) is calculated by the **server**, not by the page and not stored in the data file. The work is done in [`datasetSessions.ts`](../artifacts/api-server/src/lib/datasetSessions.ts): `scanDataset` reads a whole file from start to end and counts everything, and the Qa and rotor helpers check each reading against its limit.
 
 When a reading is compared with a limit or threshold, its **sign is ignored**: `-0.28` counts the same as `+0.28`, because the sign only shows direction and quality depends on the size. The values in the file are never changed.
 
@@ -50,7 +50,7 @@ Readings can be negative, for example a lateral amplitude of `-0.28` or a track 
 - `-0.28` is treated as `0.28`. With a limit of 0.25 it is **out of limits**, just like `+0.28`.
 - `-0.0003` counts as a **small amplitude** (≤ 0.0005), just like `+0.0003`.
 
-This applies everywhere a reading is compared: the compliance figures, Qa, the within-limits filters and the small-amplitude filter. The numbers in the data file are never changed; only the comparison ignores the sign.
+This applies everywhere a reading is compared: the compliance figures, the within-limits filters and the small-amplitude filter. The numbers in the data file are never changed; only the comparison ignores the sign.
 
 ## Aircraft families
 
@@ -101,7 +101,7 @@ Tail (Radial) and Cabin (Vert Cabi):
 
 0.2 for every balance measurement.
 
-A measurement with **no limit** is skipped by Qa, by the within-limits statistics and by the Main option. The Tail and Cabin options still require it to be present (see [Cleanup options](cleanup-options.md)).
+A measurement with **no limit** is skipped by the within-limits statistics and by the Main option. The Tail and Cabin options still require it to be present (see [Cleanup options](cleanup-options.md)).
 
 ## Track limits (track split of the main rotor)
 
@@ -111,11 +111,6 @@ A measurement with **no limit** is skipped by Qa, by the within-limits statistic
 | H145 family | 40 mm | 40 / 25.4 in |
 
 Units come from the top-level `TrackUnits` field (mm when missing). Only the main rotor (Haupt / Main) has a track limit.
-
-## Qa (quality value)
-
-Qa is computed per flight and per rotor. For every Qa condition and every Part/axis with a limit, the term is `|value| / limit`; for the main rotor, the track split `|TrackSplit| / trackLimit` is added for every condition too. A **missing** measurement counts as **10× its limit** (ratio 10). A rotor's Qa is the average of its terms, so lower is better and 1.0 means "on average at the limit".
-
 
 ## Within limits
 

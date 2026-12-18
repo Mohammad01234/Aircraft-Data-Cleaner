@@ -115,7 +115,6 @@ export interface CleanupOptions {
   keepTestswithTailinLIMITS: boolean;
   keepTestswithCabininLIMITS: boolean;
   removeSmallAmplitude: boolean;
-  removeWorseningQ: boolean;
   mergeKnownTailVariants: boolean;
   removeJunkAircraft: boolean;
   applyDateCorrections: boolean;

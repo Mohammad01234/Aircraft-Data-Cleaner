@@ -31,7 +31,7 @@ This card shows the average flights per test. **See Histos** opens the seven fli
 - Each histogram header shows the number of tests, the maximum, and how many zero tests are hidden.
 - **Plot 8** (other conditions, first vs last flight):
   - rotor buttons: Main, Tail, Cabin
-  - **Hide limit / Show limit:** the red limit line
+  - **Hide limit / Show limit:** the red Qa limit line
   - **Show values:** the numbers as a table
 
 ### FFT · Sample audit

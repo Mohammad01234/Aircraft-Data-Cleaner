@@ -111,7 +111,6 @@ All routes are under `/api`. Errors are returned as `{ "error": "message" }`.
   "keepTestswithTailinLIMITS": false,
   "keepTestswithCabininLIMITS": false,
   "removeSmallAmplitude": false,
-  "removeWorseningQ": false,
   "mergeKnownTailVariants": false,
   "removeJunkAircraft": false,
   "applyDateCorrections": false,

@@ -15,6 +15,8 @@ The file is copied into a new **session**: a folder in `%LOCALAPPDATA%\ch53-data
 - Sessions survive closing the app and restarting the server. **Close session** (top right) deletes the session folder and its copy of the data.
 - Files up to 2 GB are accepted. A file without an `Aircraft` array is rejected.
 
+<img src="images/session-cleaner-overview.png" alt="Session cleaner overview" width="800">
+
 ## 2. Review the data
 
 ### Session summary

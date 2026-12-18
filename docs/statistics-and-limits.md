@@ -116,7 +116,6 @@ Units come from the top-level `TrackUnits` field (mm when missing). Only the mai
 
 Qa is computed per flight and per rotor. For every Qa condition and every Part/axis with a limit, the term is `|value| / limit`; for the main rotor, the track split `|TrackSplit| / trackLimit` is added for every condition too. A **missing** measurement counts as **10× its limit** (ratio 10). A rotor's Qa is the average of its terms, so lower is better and 1.0 means "on average at the limit".
 
-The "Remove tests with worsening quality" option uses Qa; see the known issue in [Cleanup options](cleanup-options.md#remove-tests-with-worsening-quality-removeworseningq).
 
 ## Within limits
 
